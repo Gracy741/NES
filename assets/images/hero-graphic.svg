@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d6efd"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".95" />
+      <stop offset="100%" stop-color="#e2e8f0" stop-opacity=".95" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" rx="40" fill="url(#bgGrad)"/>
+  <g opacity="0.95">
+    <rect x="60" y="80" width="320" height="220" rx="28" fill="url(#cardGrad)"/>
+    <rect x="400" y="120" width="320" height="180" rx="28" fill="url(#cardGrad)"/>
+    <rect x="120" y="160" width="220" height="18" rx="9" fill="#0d6efd"/>
+    <rect x="120" y="196" width="180" height="14" rx="7" fill="#94a3b8"/>
+    <rect x="120" y="240" width="180" height="14" rx="7" fill="#94a3b8"/>
+    <circle cx="540" cy="200" r="34" fill="#0d6efd"/>
+    <path d="M520 220 C520 235 560 235 560 220" fill="#22c55e" opacity="0.9"/>
+    <path d="M510 160 L570 160 L550 220 Z" fill="#f8fafc"/>
+  </g>
+  <path d="M70 420 C180 360 310 390 420 330 C520 280 620 360 730 320 L730 520 H70 Z" fill="#ffffff" opacity="0.18"/>
+  <circle cx="180" cy="470" r="70" fill="#22c55e" opacity="0.3"/>
+  <circle cx="620" cy="470" r="90" fill="#0d6efd" opacity="0.24"/>
+  <g fill="#fff" opacity="0.95">
+    <rect x="160" y="280" width="100" height="140" rx="24"/>
+    <rect x="300" y="320" width="130" height="100" rx="24"/>
+    <rect x="520" y="320" width="120" height="120" rx="24"/>
+    <circle cx="210" cy="330" r="8"/>
+    <circle cx="340" cy="360" r="8"/>
+    <circle cx="580" cy="370" r="8"/>
+    <path d="M180 390 L230 390 L220 450 L190 450 Z" fill="#0d6efd"/>
+  </g>
+</svg>
