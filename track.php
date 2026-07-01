@@ -3,10 +3,11 @@ session_start();
 require_once __DIR__ . '/includes/db.php';
 $order = null;
 $message = '';
+$statuses = ['Processing', 'Dispatched', 'In-Transit', 'Delivered'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $orderId = intval($_POST['order_id'] ?? 0);
     if ($orderId > 0) {
-        $stmt = $conn->prepare("SELECT id, customer_name, address, phone, parcel_route, total_amount, created_at FROM orders WHERE id = ?");
+        $stmt = $conn->prepare("SELECT id, customer_name, address, phone, parcel_route, total_amount, order_status, created_at FROM orders WHERE id = ?");
         $stmt->bind_param('i', $orderId);
         $stmt->execute();
         $order = $stmt->get_result()->fetch_assoc();
@@ -15,6 +16,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } else {
         $message = 'Enter a valid order number.';
+    }
+}
+$currentStatusIndex = 0;
+if ($order && !empty($order['order_status'])) {
+    $currentStatusIndex = array_search($order['order_status'], $statuses, true);
+    if ($currentStatusIndex === false) {
+        $currentStatusIndex = 0;
     }
 }
 ?>
@@ -43,6 +51,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p><strong>Route:</strong> <?php echo htmlspecialchars($order['parcel_route']); ?></p>
             <p><strong>Total:</strong> ₹<?php echo number_format($order['total_amount'], 2); ?></p>
             <p><strong>Placed:</strong> <?php echo htmlspecialchars($order['created_at']); ?></p>
+            <div class="status-steps" style="margin-top:24px;">
+                <?php foreach ($statuses as $index => $status): ?>
+                    <?php $active = $index <= $currentStatusIndex; ?>
+                    <div class="status-step <?php echo $active ? 'active' : ''; ?>">
+                        <div class="status-dot"></div>
+                        <span><?php echo htmlspecialchars($status); ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <p class="status-current"><strong>Current Status:</strong> <?php echo htmlspecialchars($order['order_status'] ?? 'Processing'); ?></p>
         </div>
     <?php endif; ?>
 </main>

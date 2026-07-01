@@ -80,28 +80,62 @@ function registerUser($conn, $name, $email, $password) {
     $stmt->bind_param('sss', $name, $email, $hash);
     return $stmt->execute();
 }
-function addCartItem($productId, $quantity = 1) {
+function addCartItem($conn, $productId = null, $quantity = 1) {
+    if ($productId === null) {
+        $productId = intval($conn);
+        $conn = $GLOBALS['conn'] ?? null;
+    }
     if (!isset($_SESSION['cart'])) {
         $_SESSION['cart'] = [];
     }
-    if (!empty($_SESSION['cart'][$productId])) {
-        $_SESSION['cart'][$productId] += max(1, intval($quantity));
-    } else {
-        $_SESSION['cart'][$productId] = max(1, intval($quantity));
+    if ($conn) {
+        $stmt = $conn->prepare("SELECT stock_count FROM products WHERE id = ?");
+        $stmt->bind_param('i', $productId);
+        $stmt->execute();
+        $product = $stmt->get_result()->fetch_assoc();
+        if (!$product || (int)$product['stock_count'] <= 0) {
+            return false;
+        }
     }
+    $quantity = max(1, intval($quantity));
+    if (!empty($_SESSION['cart'][$productId])) {
+        $_SESSION['cart'][$productId] += $quantity;
+    } else {
+        $_SESSION['cart'][$productId] = $quantity;
+    }
+    return true;
 }
 function removeCartItem($productId) {
     if (!empty($_SESSION['cart'][$productId])) {
         unset($_SESSION['cart'][$productId]);
     }
 }
-function updateCartItem($productId, $quantity) {
-    $quantity = max(0, intval($quantity));
+function updateCartItem($conn, $productId = null, $quantity = 0) {
+    if ($productId === null) {
+        $productId = intval($conn);
+        $conn = $GLOBALS['conn'] ?? null;
+        $quantity = 0;
+    } else {
+        $quantity = max(0, intval($productId));
+        $productId = intval($conn);
+        $conn = $GLOBALS['conn'] ?? null;
+    }
     if ($quantity <= 0) {
         removeCartItem($productId);
-    } else {
-        $_SESSION['cart'][$productId] = $quantity;
+        return true;
     }
+    if ($conn) {
+        $stmt = $conn->prepare("SELECT stock_count FROM products WHERE id = ?");
+        $stmt->bind_param('i', $productId);
+        $stmt->execute();
+        $product = $stmt->get_result()->fetch_assoc();
+        if (!$product || (int)$product['stock_count'] <= 0) {
+            removeCartItem($productId);
+            return false;
+        }
+    }
+    $_SESSION['cart'][$productId] = $quantity;
+    return true;
 }
 function getCartItems() {
     global $conn;
@@ -109,7 +143,7 @@ function getCartItems() {
     if (!empty($_SESSION['cart'])) {
         $ids = array_keys($_SESSION['cart']);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $conn->prepare("SELECT id, name, short_desc, price FROM products WHERE id IN ($placeholders)");
+        $stmt = $conn->prepare("SELECT id, name, short_desc, price, stock_count FROM products WHERE id IN ($placeholders)");
         $types = str_repeat('i', count($ids));
         $stmt->bind_param($types, ...$ids);
         $stmt->execute();
@@ -129,21 +163,49 @@ function calculateCartTotal($items) {
     }
     return $total;
 }
-function placeOrder($conn, $items, $name, $address, $phone, $parcelRoute) {
-    $stmt = $conn->prepare("INSERT INTO orders (customer_name, address, phone, parcel_route, total_amount, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
-    $total = calculateCartTotal($items);
+function getCouponByCode($conn, $code) {
+    $stmt = $conn->prepare("SELECT code, discount_percent, expiry_date FROM coupons WHERE code = ? AND expiry_date >= CURDATE() LIMIT 1");
+    $stmt->bind_param('s', $code);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc();
+}
+function calculateDiscountedTotal($subtotal, $discountPercent) {
+    $percent = max(0, min(100, intval($discountPercent)));
+    $discountAmount = round(($subtotal * $percent) / 100, 2);
+    return round($subtotal - $discountAmount, 2);
+}
+function placeOrder($conn, $items, $name, $address, $phone, $parcelRoute, $discountedTotal = null) {
+    $total = $discountedTotal !== null ? $discountedTotal : calculateCartTotal($items);
+    foreach ($items as $item) {
+        $quantity = max(1, intval($item['quantity'] ?? 1));
+        $stockStmt = $conn->prepare("SELECT stock_count FROM products WHERE id = ?");
+        $stockStmt->bind_param('i', $item['id']);
+        $stockStmt->execute();
+        $stockRow = $stockStmt->get_result()->fetch_assoc();
+        if (!$stockRow || (int)$stockRow['stock_count'] < $quantity) {
+            return false;
+        }
+    }
+    $stmt = $conn->prepare("INSERT INTO orders (customer_name, address, phone, parcel_route, total_amount, order_status, created_at) VALUES (?, ?, ?, ?, ?, 'Processing', NOW())");
     $stmt->bind_param('ssssd', $name, $address, $phone, $parcelRoute, $total);
     if (!$stmt->execute()) {
         return false;
     }
     $orderId = $stmt->insert_id;
     foreach ($items as $item) {
+        $quantity = max(1, intval($item['quantity'] ?? 1));
         $stmtItem = $conn->prepare("INSERT INTO order_items (order_id, product_id, product_name, price) VALUES (?, ?, ?, ?)");
         $stmtItem->bind_param('iisd', $orderId, $item['id'], $item['name'], $item['price']);
         $stmtItem->execute();
+        $stockUpdate = $conn->prepare("UPDATE products SET stock_count = GREATEST(stock_count - ?, 0) WHERE id = ?");
+        $stockUpdate->bind_param('ii', $quantity, $item['id']);
+        $stockUpdate->execute();
     }
     return true;
 }
 function clearCart() {
     unset($_SESSION['cart']);
+}
+function clearCouponSession() {
+    unset($_SESSION['coupon_code'], $_SESSION['coupon_discount_percent']);
 }
