@@ -5,7 +5,7 @@ session_start();
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Contact | NES</title>
+    <title>Contact | Nitika Store</title>
     <link rel="stylesheet" href="assets/css/style.css">
     <style>
         .map-container { margin-top: 32px; border-radius: 24px; overflow: hidden; height: 420px; box-shadow: 0 20px 50px rgba(15,23,42,.08); }
@@ -20,8 +20,8 @@ session_start();
     <div class="contact-content">
         <div>
             <h2>Our Office</h2>
-            <p>NES HQ<br>123 Main Street<br>City Center, Your State</p>
-            <p>Email: support@nes.local</p>
+            <p>Nitika HQ<br>123 Main Street<br>City Center, Your State</p>
+            <p>Email: support@nitika.local</p>
             <p>Phone: +91 98765 43210</p>
         </div>
         <div class="map-container">

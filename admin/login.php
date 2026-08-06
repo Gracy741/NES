@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Admin Login | NES</title>
+    <title>Admin Login | Nitika Store</title>
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
