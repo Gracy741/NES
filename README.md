@@ -1,4 +1,4 @@
-# NES E-commerce Project
+# Nitika Store E-commerce Project
 
 A modern PHP + MySQL e-commerce website with:
 - cyberpunk dark UI

@@ -5,7 +5,7 @@ session_start();
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Policies | NES</title>
+    <title>Policies | Nitika Store</title>
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
